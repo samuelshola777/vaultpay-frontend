@@ -39,7 +39,7 @@ export function TransactionTable({
                     className="text-[#0d4f43] hover:underline"
                     href={
                       admin
-                        ? `/admin/transactions?reference=${t.reference}`
+                        ? `/admin/transactions/${encodeURIComponent(t.reference)}`
                       : `/transactions/${encodeURIComponent(t.reference)}`
                     }
                   >

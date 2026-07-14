@@ -7,6 +7,7 @@ const publicRoutes = [
   "/verify-email",
   "/forgot-password",
   "/reset-password",
+  "/payment/callback",
 ];
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;

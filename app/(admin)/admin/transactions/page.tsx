@@ -4,11 +4,15 @@ import { PageHeader, Field, Loading, ErrorBox } from "@/components/ui";
 import { TransactionTable } from "@/components/transaction-table";
 import { apiRequest } from "@/lib/api";
 import type { PageResponse, Transaction } from "@/lib/types";
+
+type TransactionFilter = "ALL" | Transaction["type"];
+
 export default function AdminTransactions() {
   const [page, setPage] = useState(1);
   const [d, setD] = useState<PageResponse<Transaction>>();
   const [e, setE] = useState("");
   const [msg, setMsg] = useState("");
+  const [filter, setFilter] = useState<TransactionFilter>("ALL");
   useEffect(() => {
     apiRequest<PageResponse<Transaction>>(
       `/api/v1/admin/private/transactions?page=${page}&size=20`,
@@ -51,7 +55,7 @@ export default function AdminTransactions() {
         <Field label="Provider reference">
           <input className="input" name="reference" required />
         </Field>
-        <Field label="Flow">
+        <Field label="Reconciliation flow">
           <select className="input" name="type">
             <option value="funding">Funding</option>
             <option value="withdrawal">Withdrawal</option>
@@ -59,11 +63,37 @@ export default function AdminTransactions() {
         </Field>
         <button className="btn-primary">Reconcile</button>
       </form>
+      <div className="mb-4 flex justify-end">
+        <div className="w-full sm:w-64">
+          <Field label="Filter transactions">
+            <select
+              className="input"
+              value={filter}
+              onChange={(event) => {
+                setFilter(event.target.value as TransactionFilter);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">All transactions</option>
+              <option value="WALLET_FUNDING">Funding</option>
+              <option value="BANK_WITHDRAWAL">Withdrawal</option>
+              <option value="WALLET_TRANSFER">Wallet transfer</option>
+            </select>
+          </Field>
+        </div>
+      </div>
       {!d ? (
         <Loading />
       ) : (
         <>
-          <TransactionTable items={d.content} admin />
+          <TransactionTable
+            items={
+              filter === "ALL"
+                ? d.content
+                : d.content.filter((transaction) => transaction.type === filter)
+            }
+            admin
+          />
           <div className="mt-5 flex justify-between">
             <button
               className="btn-secondary"
