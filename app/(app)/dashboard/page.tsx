@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {
-  ArrowDownToLine,
+  Plus,
   ArrowUpRight,
   Eye,
   EyeOff,
@@ -56,8 +56,11 @@ export default function Dashboard() {
             Wallet {wallet?.walletNumber}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/wallet/fund" className="btn-secondary border-0">
-              <ArrowDownToLine size={17} />
+            <Link
+              href="/wallet/fund"
+              className="btn-secondary border-0 bg-white text-[#0d4f43] hover:bg-[#dceee9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Plus size={18} aria-hidden="true" />
               Fund wallet
             </Link>
             <Link
