@@ -169,6 +169,10 @@ export default function Register() {
           {busy ? "Creating…" : "Create account"}
         </button>
 
+        <Link className="btn-secondary w-full" href="/demo-otp?flow=signup">
+          Try the signup OTP demo
+        </Link>
+
         <p className="text-center text-sm text-slate-500">
           Already registered?{" "}
           <Link className="font-semibold text-[#0d4f43]" href="/login">

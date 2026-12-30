@@ -113,6 +113,9 @@ async function forward(request: NextRequest, context: Context) {
     response.status === 204
       ? new NextResponse(null, { status: response.status })
       : NextResponse.json(parsed, { status: response.status });
+  if (backendPath.startsWith("api/v1/users/public/demo-otp/")) {
+    outgoing.headers.set("Cache-Control", "no-store");
+  }
   if (
     (backendPath.endsWith("/login") ||
       backendPath.endsWith("/refresh-token")) &&

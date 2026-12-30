@@ -39,6 +39,9 @@ export default function Forgot() {
           />
         </Field>
         <button className="btn-primary w-full">Send reset code</button>
+        <Link className="btn-secondary w-full" href="/demo-otp?flow=password-reset">
+          Try the password reset OTP demo
+        </Link>
         {msg && (
           <Link
             className="btn-secondary w-full"
