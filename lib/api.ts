@@ -37,6 +37,25 @@ export async function apiRequest<T>(
 }
 
 export const jsonBody = (value: unknown) => JSON.stringify(value);
+
+export const browserAccountApi = "/api/v1/users/public/browser";
+
+export type BrowserCode = { email: string; otp: string };
+
+// A short-lived handoff between screens in the same tab. The account cookie
+// stays HttpOnly, and the OTP is never put in the URL or persistent storage.
+const pendingCodes: Record<"signup" | "reset", BrowserCode | null> = {
+  signup: null,
+  reset: null,
+};
+export function setPendingCode(flow: "signup" | "reset", code: BrowserCode | null) {
+  pendingCodes[flow] = code;
+}
+export function getPendingCode(flow: "signup" | "reset", email: string) {
+  const code = pendingCodes[flow];
+  return code?.email === email ? code.otp : "";
+}
+
 export const idempotencyKey = () =>
   globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 export const money = (value: number | string = 0, currency = "NGN") =>

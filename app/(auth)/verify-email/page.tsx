@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth-shell";
-import { ErrorBox, Field } from "@/components/ui";
-import { apiRequest, jsonBody } from "@/lib/api";
+import { ErrorBox, Field, OtpCallout } from "@/components/ui";
+import { apiRequest, browserAccountApi, getPendingCode, jsonBody, setPendingCode, type BrowserCode } from "@/lib/api";
 
 function VerificationForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const browserAccount = email.endsWith("@vaultpay.invalid") || !email;
+  const [displayedCode, setDisplayedCode] = useState(() => getPendingCode("signup", email));
   const [verificationCode, setVerificationCode] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +35,7 @@ function VerificationForm() {
     setMessage("");
 
     try {
-      await apiRequest("/api/v1/users/public/verify-email", {
+      await apiRequest(browserAccount ? `${browserAccountApi}/verify-email` : "/api/v1/users/public/verify-email", {
         method: "POST",
         body: jsonBody({
           email: normalizedEmail,
@@ -41,6 +43,8 @@ function VerificationForm() {
         }),
       });
 
+      setPendingCode("signup", null);
+      setDisplayedCode("");
       router.replace(
         `/login?verified=true&email=${encodeURIComponent(normalizedEmail)}`,
       );
@@ -65,25 +69,26 @@ function VerificationForm() {
   async function resendVerificationCode() {
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!normalizedEmail) {
-      setError("Enter your email address.");
-      return;
-    }
-
     setResending(true);
     setError("");
     setMessage("");
 
     try {
-      await apiRequest("/api/v1/users/public/resend-verification", {
-        method: "POST",
-        body: jsonBody({
-          email: normalizedEmail,
-        }),
-      });
+      if (browserAccount) {
+        const { data } = await apiRequest<BrowserCode>(
+          `${browserAccountApi}/resend-verification`, { method: "POST" },
+        );
+        setEmail(data.email);
+        setDisplayedCode(data.otp);
+        setPendingCode("signup", data);
+      } else {
+        await apiRequest("/api/v1/users/public/resend-verification", {
+          method: "POST", body: jsonBody({ email: normalizedEmail }),
+        });
+        setMessage("A new verification code has been sent.");
+      }
 
       setVerificationCode("");
-      setMessage("A new verification code has been sent.");
     } catch (error) {
       const errorMessage =
         error instanceof Error
@@ -113,16 +118,22 @@ function VerificationForm() {
         </div>
       )}
 
-      <Field label="Email">
+      <Field label={browserAccount ? "Account email" : "Email"}>
         <input
           className="input"
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          readOnly={browserAccount}
           autoComplete="email"
           required
         />
       </Field>
+
+      {displayedCode && <OtpCallout code={displayedCode} />}
+      {browserAccount && !displayedCode && (
+        <p className="text-sm text-slate-600">Request a new code to display it here.</p>
+      )}
 
       <Field label="6-digit verification code">
         <input
@@ -158,7 +169,7 @@ function VerificationForm() {
         onClick={resendVerificationCode}
         disabled={verifying || resending}
       >
-        {resending ? "Sending…" : "Resend code"}
+        {resending ? "Getting code…" : browserAccount ? "Generate a new code" : "Resend code"}
       </button>
 
       <p className="text-center text-sm">
@@ -173,8 +184,8 @@ function VerificationForm() {
 export default function VerifyEmailPage() {
   return (
     <AuthShell
-      title="Verify your email"
-      copy="Enter the code we sent to your inbox."
+      title="Verify your account"
+      copy="Enter the six-digit code to continue."
     >
       <Suspense fallback={<p className="text-center">Loading…</p>}>
         <VerificationForm />

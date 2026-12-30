@@ -1,12 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { ErrorBox, Field } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
 export default function Login() {
+  return <Suspense fallback={<p>Loading…</p>}><LoginForm /></Suspense>;
+}
+
+function LoginForm() {
   const router = useRouter();
+  const email = useSearchParams().get("email") ?? "";
   const { login } = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,6 +46,7 @@ export default function Login() {
             className="input"
             name="email"
             type="email"
+            defaultValue={email}
             required
             autoComplete="email"
           />

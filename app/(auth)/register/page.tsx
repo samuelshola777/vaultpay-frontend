@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { ErrorBox, Field } from "@/components/ui";
-import { apiRequest, jsonBody } from "@/lib/api";
+import { apiRequest, browserAccountApi, jsonBody, setPendingCode, type BrowserCode } from "@/lib/api";
 
 export default function Register() {
   const router = useRouter();
@@ -25,8 +25,6 @@ export default function Register() {
 
     const firstName = String(form.get("firstName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "").trim();
-    const email = String(form.get("email") ?? "").trim();
-    const phoneNumber = String(form.get("phoneNumber") ?? "").trim();
     const password = String(form.get("password") ?? "");
     const confirmPassword = String(form.get("confirmPassword") ?? "");
 
@@ -37,18 +35,17 @@ export default function Register() {
     }
 
     try {
-      await apiRequest("/api/v1/users/public/register", {
+      const { data } = await apiRequest<BrowserCode>(`${browserAccountApi}/register`, {
         method: "POST",
         body: jsonBody({
           firstName,
           lastName,
-          email,
-          phoneNumber,
           password,
         }),
       });
 
-      router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+      setPendingCode("signup", data);
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Registration failed",
@@ -61,7 +58,7 @@ export default function Register() {
   return (
     <AuthShell
       title="Create your account"
-      copy="Start sending and receiving money in minutes."
+      copy="Try VaultPay with an account linked to this browser."
     >
       <form className="space-y-4" onSubmit={submit}>
         {error && <ErrorBox message={error} />}
@@ -85,28 +82,6 @@ export default function Register() {
             />
           </Field>
         </div>
-
-        <Field label="Email">
-          <input
-            className="input"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-          />
-        </Field>
-
-        <Field label="Phone number">
-          <input
-            className="input"
-            name="phoneNumber"
-            type="tel"
-            placeholder="+2348012345678"
-           
-            autoComplete="tel"
-            required
-          />
-        </Field>
 
         <Field
           label="Password"
@@ -168,10 +143,6 @@ export default function Register() {
         <button className="btn-primary w-full" disabled={busy}>
           {busy ? "Creating…" : "Create account"}
         </button>
-
-        <Link className="btn-secondary w-full" href="/demo-otp?flow=signup">
-          Try the signup OTP demo
-        </Link>
 
         <p className="text-center text-sm text-slate-500">
           Already registered?{" "}

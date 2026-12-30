@@ -7,7 +7,6 @@ const publicRoutes = [
   "/verify-email",
   "/forgot-password",
   "/reset-password",
-  "/demo-otp",
   "/payment/callback",
 ];
 export function proxy(request: NextRequest) {

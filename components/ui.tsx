@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Inbox, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowDown, Inbox, LoaderCircle } from "lucide-react";
 import type { TransactionStatus, UserStatus, WalletStatus } from "@/lib/types";
 
 export function PageHeader({
@@ -35,6 +35,18 @@ export function ErrorBox({ message }: { message: string }) {
     <div className="error-box flex items-start gap-2">
       <AlertCircle className="mt-0.5 shrink-0" size={17} />
       <span>{message}</span>
+    </div>
+  );
+}
+export function OtpCallout({ code }: { code: string }) {
+  return (
+    <div
+      role="status"
+      className="grid justify-items-center gap-2 rounded-xl border border-[#dce6e2] bg-[#dceee9] p-4 text-center text-[#0d4f43]"
+    >
+      <p className="text-sm font-semibold">This is your OTP. Type it in to continue.</p>
+      <ArrowDown aria-hidden="true" size={20} />
+      <p className="pl-[.25em] font-mono text-3xl font-bold tracking-[.25em]">{code}</p>
     </div>
   );
 }
