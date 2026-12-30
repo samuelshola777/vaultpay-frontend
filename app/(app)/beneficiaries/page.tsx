@@ -1,9 +1,113 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Trash2, Plus } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Trash2, Plus, Search } from "lucide-react";
 import { PageHeader, Field, ErrorBox, Empty } from "@/components/ui";
 import { apiRequest, jsonBody } from "@/lib/api";
 import type { Bank, Beneficiary } from "@/lib/types";
+
+function BankDropdown({ banks }: { banks: Bank[] }) {
+  const inputId = useId();
+  const listId = `${inputId}-banks`;
+  const listRef = useRef<HTMLUListElement>(null);
+  const [selected, setSelected] = useState<Bank | null>(null);
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const filter = selected ? "" : query.trim().toLowerCase();
+  const matches = banks.filter((bank) => bank.name.toLowerCase().includes(filter));
+  const activeBank = expanded ? matches[activeIndex] : undefined;
+
+  useEffect(() => {
+    if (expanded && activeIndex >= 0) {
+      listRef.current?.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIndex, expanded]);
+
+  function selectBank(bank: Bank) {
+    setSelected(bank);
+    setQuery(bank.name);
+    setExpanded(false);
+    setActiveIndex(-1);
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setExpanded(true);
+      setActiveIndex((index) =>
+        event.key === "ArrowDown"
+          ? Math.min(index + 1, matches.length - 1)
+          : index < 0 ? matches.length - 1 : Math.max(index - 1, 0),
+      );
+    } else if (event.key === "Enter" && expanded) {
+      event.preventDefault();
+      if (activeBank) selectBank(activeBank);
+    } else if (event.key === "Escape" && expanded) {
+      event.preventDefault();
+      setExpanded(false);
+      setActiveIndex(-1);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <label className="label" htmlFor={inputId}>Bank</label>
+      <div className="relative">
+        <input
+          id={inputId}
+          className="input pr-10"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={expanded}
+          aria-controls={expanded ? listId : undefined}
+          aria-activedescendant={activeBank ? `${listId}-${activeIndex}` : undefined}
+          autoComplete="off"
+          placeholder="Search banks"
+          value={query}
+          required
+          onFocus={() => setExpanded(true)}
+          onClick={() => setExpanded(true)}
+          onBlur={() => {
+            setExpanded(false);
+            setActiveIndex(-1);
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setSelected(null);
+            setExpanded(true);
+            setActiveIndex(-1);
+          }}
+          onKeyDown={handleKeyDown}
+        />
+        <Search size={17} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" />
+      </div>
+      <input type="hidden" name="bankCode" value={selected?.code ?? ""} />
+      {expanded && (
+        <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-[#dce6e2] bg-white p-1 shadow-lg">
+          <ul id={listId} ref={listRef} role="listbox" aria-label="Banks" className="max-h-56 overflow-y-auto">
+            {matches.map((bank, index) => (
+              <li
+                id={`${listId}-${index}`}
+                key={bank.code}
+                role="option"
+                aria-selected={bank.code === selected?.code}
+                className={`cursor-pointer rounded-lg px-3 py-2 text-sm hover:bg-[#edf3f1] ${index === activeIndex ? "bg-[#dceee9]" : ""}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => selectBank(bank)}
+              >
+                {bank.name}
+              </li>
+            ))}
+          </ul>
+          {!matches.length && (
+            <p role="status" className="px-3 py-2 text-sm text-slate-600">No matching banks.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Beneficiaries() {
   const [list, setList] = useState<Beneficiary[]>([]);
   const [banks, setBanks] = useState<Bank[]>([]);
@@ -23,13 +127,17 @@ export default function Beneficiaries() {
     ev.preventDefault();
     const d = new FormData(ev.currentTarget);
     const bank = banks.find((x) => x.code === d.get("bankCode"));
+    if (!bank) {
+      setE("Select a bank from the list.");
+      return;
+    }
     try {
       await apiRequest("/api/v1/beneficiaries/private", {
         method: "POST",
         body: jsonBody({
           accountNumber: d.get("accountNumber"),
-          bankCode: d.get("bankCode"),
-          bankName: bank?.name,
+          bankCode: bank.code,
+          bankName: bank.name,
         }),
       });
       setOpen(false);
@@ -79,16 +187,7 @@ export default function Beneficiaries() {
               required
             />
           </Field>
-          <Field label="Bank">
-            <select className="input" name="bankCode" required>
-              <option value="">Select bank</option>
-              {banks.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <BankDropdown banks={banks} />
           <button className="btn-primary">Save</button>
         </form>
       )}
