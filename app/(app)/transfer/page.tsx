@@ -11,7 +11,8 @@ export default function Transfer() {
     ev.preventDefault();
     setBusy(true);
     setE("");
-    const d = new FormData(ev.currentTarget);
+    const form = ev.currentTarget;
+    const d = new FormData(form);
     try {
       const r = await apiRequest<Transaction>(
         "/api/v1/transfers/private/wallet",
@@ -28,7 +29,7 @@ export default function Transfer() {
         },
       );
       setResult(r.data);
-      ev.currentTarget.reset();
+      form.reset();
     } catch (x) {
       setE(x instanceof Error ? x.message : "Transfer failed");
     } finally {
