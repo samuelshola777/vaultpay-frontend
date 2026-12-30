@@ -8,7 +8,7 @@ import { apiRequest, browserAccountApi, getPendingCode, jsonBody, setPendingCode
 function Form() {
   const q = useSearchParams();
   const [email, setEmail] = useState(q.get("email") ?? "");
-  const browserAccount = !email || email.endsWith("@vaultpay.invalid");
+  const browserAccount = q.get("browser") === "1" || !email || email.endsWith("@vaultpay.invalid");
   const [otp, setOtp] = useState("");
   const [displayedCode, setDisplayedCode] = useState(() => getPendingCode("reset", email));
   const [err, setErr] = useState("");
@@ -19,9 +19,14 @@ function Form() {
     setErr("");
     setBusy(true);
     try {
-      const { data } = await apiRequest<BrowserCode>(
-        `${browserAccountApi}/forgot-password`, { method: "POST" },
+      const { data } = await apiRequest<BrowserCode | null>(
+        `${browserAccountApi}/forgot-password`,
+        { method: "POST", ...(email && { body: jsonBody({ email }) }) },
       );
+      if (!data) {
+        setErr("Open this page in the browser where you signed up.");
+        return;
+      }
       setEmail(data.email);
       setOtp("");
       setDisplayedCode(data.otp);
@@ -75,7 +80,7 @@ function Form() {
   return (
     <form className="space-y-4" onSubmit={submit}>
       {err && <ErrorBox message={err} />}
-      {email && <Field label="Account email"><input className="input" value={email} readOnly /></Field>}
+      {email && <Field label="Email"><input className="input" value={email} readOnly /></Field>}
       {displayedCode && <OtpCallout code={displayedCode} />}
       {!displayedCode && <p className="text-sm text-slate-600">
         {browserAccount ? "Request a code to display it here." : "Enter the reset code sent to your email."}

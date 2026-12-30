@@ -18,18 +18,19 @@ export default function Forgot() {
     setBusy(true);
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      if (normalizedEmail && !normalizedEmail.endsWith("@vaultpay.invalid")) {
+      const { data } = await apiRequest<BrowserCode | null>(`${browserAccountApi}/forgot-password`, {
+        method: "POST",
+        ...(normalizedEmail && { body: jsonBody({ email: normalizedEmail }) }),
+      });
+      if (!data) {
         await apiRequest("/api/v1/users/public/forgot-password", {
           method: "POST", body: jsonBody({ email: normalizedEmail }),
         });
         setSentTo(normalizedEmail);
         return;
       }
-      const { data } = await apiRequest<BrowserCode>(`${browserAccountApi}/forgot-password`, {
-        method: "POST",
-      });
       setPendingCode("reset", data);
-      router.push(`/reset-password?email=${encodeURIComponent(data.email)}`);
+      router.push(`/reset-password?email=${encodeURIComponent(data.email)}&browser=1`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Request failed");
     } finally {
@@ -43,8 +44,8 @@ export default function Forgot() {
     >
       <form className="space-y-5" onSubmit={submit}>
         {err && <ErrorBox message={err} />}
-        <Field label="Email for older accounts (optional)" hint="Leave blank to reset the account created in this browser.">
-          <input className="input" type="email" autoComplete="email" value={email}
+        <Field label="Email (optional)" hint="Leave blank to reset the account created in this browser.">
+          <input className="input" type="email" autoComplete="email" maxLength={190} value={email}
             onChange={(event) => setEmail(event.target.value)} />
         </Field>
         <button className="btn-primary w-full" disabled={busy}>

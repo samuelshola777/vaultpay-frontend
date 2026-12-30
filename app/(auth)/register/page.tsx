@@ -25,6 +25,7 @@ export default function Register() {
 
     const firstName = String(form.get("firstName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "").trim();
+    const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
     const confirmPassword = String(form.get("confirmPassword") ?? "");
 
@@ -40,12 +41,13 @@ export default function Register() {
         body: jsonBody({
           firstName,
           lastName,
+          email,
           password,
         }),
       });
 
       setPendingCode("signup", data);
-      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}&browser=1`);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Registration failed",
@@ -82,6 +84,10 @@ export default function Register() {
             />
           </Field>
         </div>
+
+        <Field label="Email">
+          <input className="input" name="email" type="email" autoComplete="email" maxLength={190} required />
+        </Field>
 
         <Field
           label="Password"

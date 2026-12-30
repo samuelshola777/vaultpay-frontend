@@ -12,7 +12,7 @@ function VerificationForm() {
   const searchParams = useSearchParams();
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
-  const browserAccount = email.endsWith("@vaultpay.invalid") || !email;
+  const browserAccount = searchParams.get("browser") === "1" || email.endsWith("@vaultpay.invalid") || !email;
   const [displayedCode, setDisplayedCode] = useState(() => getPendingCode("signup", email));
   const [verificationCode, setVerificationCode] = useState("");
   const [message, setMessage] = useState("");
@@ -118,7 +118,7 @@ function VerificationForm() {
         </div>
       )}
 
-      <Field label={browserAccount ? "Account email" : "Email"}>
+      <Field label="Email">
         <input
           className="input"
           type="email"
