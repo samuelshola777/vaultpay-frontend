@@ -8,6 +8,7 @@ export default function Security() {
   const [w, setW] = useState<Wallet>();
   const [e, setE] = useState("");
   const [msg, setMsg] = useState("");
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     apiRequest<Wallet>("/api/v1/wallets/private/me")
       .then((r) => setW(r.data))
@@ -15,11 +16,14 @@ export default function Security() {
   }, []);
   async function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
+    if (!w || saving) return;
+    const form = ev.currentTarget;
     setE("");
     setMsg("");
-    const d = Object.fromEntries(new FormData(ev.currentTarget));
+    setSaving(true);
+    const d = Object.fromEntries(new FormData(form));
     try {
-      if (w?.pinSet)
+      if (w.pinSet)
         await apiRequest("/api/v1/wallets/private/pin", {
           method: "PUT",
           body: jsonBody({
@@ -33,15 +37,17 @@ export default function Security() {
           method: "POST",
           body: jsonBody({ pin: d.newPin, confirmPin: d.confirmNewPin }),
         });
+      form.reset();
       setMsg(
-        w?.pinSet
+        w.pinSet
           ? "PIN changed successfully."
           : "Wallet PIN created successfully.",
       );
       setW((x) => (x ? { ...x, pinSet: true } : x));
-      ev.currentTarget.reset();
     } catch (x) {
       setE(x instanceof Error ? x.message : "Update failed");
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -69,7 +75,7 @@ export default function Security() {
               />
             </Field>
           )}
-          <Field label="New 4-digit PIN">
+          <Field label={w?.pinSet ? "New 4-digit PIN" : "New PIN"}>
             <input
               className="input"
               name="newPin"
@@ -80,7 +86,7 @@ export default function Security() {
               required
             />
           </Field>
-          <Field label="Confirm new PIN">
+          <Field label={w?.pinSet ? "Confirm new PIN" : "Confirm PIN"}>
             <input
               className="input"
               name="confirmNewPin"
@@ -91,7 +97,7 @@ export default function Security() {
               required
             />
           </Field>
-          <button className="btn-primary w-full">
+          <button className="btn-primary w-full" disabled={!w || saving}>
             {w?.pinSet ? "Change PIN" : "Create PIN"}
           </button>
         </form>
