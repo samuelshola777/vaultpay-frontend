@@ -3,40 +3,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth-shell";
-import { ErrorBox, Field, OtpCallout } from "@/components/ui";
-import { apiRequest, browserAccountApi, getPendingCode, jsonBody, setPendingCode, type BrowserCode } from "@/lib/api";
+import { ErrorBox, Field } from "@/components/ui";
+import { apiRequest, jsonBody } from "@/lib/api";
 function Form() {
   const q = useSearchParams();
   const [email, setEmail] = useState(q.get("email") ?? "");
-  const browserAccount = q.get("browser") === "1" || !email || email.endsWith("@vaultpay.invalid");
   const [otp, setOtp] = useState("");
-  const [displayedCode, setDisplayedCode] = useState(() => getPendingCode("reset", email));
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-
-  async function requestCode() {
-    setErr("");
-    setBusy(true);
-    try {
-      const { data } = await apiRequest<BrowserCode | null>(
-        `${browserAccountApi}/forgot-password`,
-        { method: "POST", ...(email && { body: jsonBody({ email }) }) },
-      );
-      if (!data) {
-        setErr("Open this page in the browser where you signed up.");
-        return;
-      }
-      setEmail(data.email);
-      setOtp("");
-      setDisplayedCode(data.otp);
-      setPendingCode("reset", data);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not get a reset code.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,7 +23,7 @@ function Form() {
     setErr("");
     setBusy(true);
     try {
-      await apiRequest(browserAccount ? `${browserAccountApi}/reset-password` : "/api/v1/users/public/reset-password", {
+      await apiRequest("/api/v1/users/public/reset-password", {
         method: "POST",
         body: jsonBody({
           email,
@@ -57,8 +32,6 @@ function Form() {
           confirmPassword: d.confirmPassword,
         }),
       });
-      setPendingCode("reset", null);
-      setDisplayedCode("");
       setOtp("");
       setMsg("Password changed successfully.");
     } catch (e) {
@@ -80,11 +53,11 @@ function Form() {
   return (
     <form className="space-y-4" onSubmit={submit}>
       {err && <ErrorBox message={err} />}
-      {email && <Field label="Email"><input className="input" value={email} readOnly /></Field>}
-      {displayedCode && <OtpCallout code={displayedCode} />}
-      {!displayedCode && <p className="text-sm text-slate-600">
-        {browserAccount ? "Request a code to display it here." : "Enter the reset code sent to your email."}
-      </p>}
+      <Field label="Email">
+        <input className="input" type="email" autoComplete="email" value={email}
+          onChange={(event) => setEmail(event.target.value)} required />
+      </Field>
+      <p className="text-sm text-slate-600">Enter the reset code sent to your email.</p>
       <Field label="Reset code">
         <input className="input text-center text-xl tracking-[.35em]" value={otp}
           onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -113,9 +86,6 @@ function Form() {
         />
       </Field>
       <button className="btn-primary w-full" disabled={busy || !email}>Change password</button>
-      {browserAccount && <button type="button" className="btn-secondary w-full" onClick={requestCode} disabled={busy}>
-        {displayedCode ? "Generate a new code" : "Get reset code"}
-      </button>}
     </form>
   );
 }

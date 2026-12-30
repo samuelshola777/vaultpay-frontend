@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { ErrorBox, Field } from "@/components/ui";
-import { apiRequest, browserAccountApi, jsonBody, setPendingCode, type BrowserCode } from "@/lib/api";
+import { apiRequest, jsonBody, setSignupCode, type SignupCode } from "@/lib/api";
 
 export default function Register() {
   const router = useRouter();
@@ -36,7 +36,7 @@ export default function Register() {
     }
 
     try {
-      const { data } = await apiRequest<BrowserCode>(`${browserAccountApi}/register`, {
+      const { data } = await apiRequest<SignupCode>("/api/v1/users/public/register-with-code", {
         method: "POST",
         body: jsonBody({
           firstName,
@@ -46,8 +46,8 @@ export default function Register() {
         }),
       });
 
-      setPendingCode("signup", data);
-      router.push(`/verify-email?email=${encodeURIComponent(data.email)}&browser=1`);
+      setSignupCode(data);
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Registration failed",
@@ -60,7 +60,7 @@ export default function Register() {
   return (
     <AuthShell
       title="Create your account"
-      copy="Try VaultPay with an account linked to this browser."
+      copy="Create a VaultPay account to get started."
     >
       <form className="space-y-4" onSubmit={submit}>
         {error && <ErrorBox message={error} />}

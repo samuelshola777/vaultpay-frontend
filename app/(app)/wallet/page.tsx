@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   PageHeader,
@@ -26,8 +27,9 @@ export default function WalletPage() {
         title="Your wallet"
         copy="View balances and manage how money moves."
         action={
-          <div className="flex gap-2">
-            <Link href="/wallet/fund" className="btn-primary">
+          <div className="flex flex-wrap gap-2">
+            <Link href="/wallet/fund" className="btn-primary wallet-fund-button">
+              <Plus size={18} aria-hidden="true" />
               Fund wallet
             </Link>
             <Link href="/withdraw" className="btn-secondary">

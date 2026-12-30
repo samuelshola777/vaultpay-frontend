@@ -5,15 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { ErrorBox, Field, OtpCallout } from "@/components/ui";
-import { apiRequest, browserAccountApi, getPendingCode, jsonBody, setPendingCode, type BrowserCode } from "@/lib/api";
+import { apiRequest, getSignupCode, jsonBody, setSignupCode } from "@/lib/api";
 
 function VerificationForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
-  const browserAccount = searchParams.get("browser") === "1" || email.endsWith("@vaultpay.invalid") || !email;
-  const [displayedCode, setDisplayedCode] = useState(() => getPendingCode("signup", email));
+  const [displayedCode, setDisplayedCode] = useState(() => getSignupCode(email));
   const [verificationCode, setVerificationCode] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -35,7 +34,7 @@ function VerificationForm() {
     setMessage("");
 
     try {
-      await apiRequest(browserAccount ? `${browserAccountApi}/verify-email` : "/api/v1/users/public/verify-email", {
+      await apiRequest("/api/v1/users/public/verify-email", {
         method: "POST",
         body: jsonBody({
           email: normalizedEmail,
@@ -43,7 +42,7 @@ function VerificationForm() {
         }),
       });
 
-      setPendingCode("signup", null);
+      setSignupCode(null);
       setDisplayedCode("");
       router.replace(
         `/login?verified=true&email=${encodeURIComponent(normalizedEmail)}`,
@@ -74,20 +73,12 @@ function VerificationForm() {
     setMessage("");
 
     try {
-      if (browserAccount) {
-        const { data } = await apiRequest<BrowserCode>(
-          `${browserAccountApi}/resend-verification`, { method: "POST" },
-        );
-        setEmail(data.email);
-        setDisplayedCode(data.otp);
-        setPendingCode("signup", data);
-      } else {
-        await apiRequest("/api/v1/users/public/resend-verification", {
-          method: "POST", body: jsonBody({ email: normalizedEmail }),
-        });
-        setMessage("A new verification code has been sent.");
-      }
-
+      await apiRequest("/api/v1/users/public/resend-verification", {
+        method: "POST", body: jsonBody({ email: normalizedEmail }),
+      });
+      setSignupCode(null);
+      setDisplayedCode("");
+      setMessage("A new verification code has been sent to your email.");
       setVerificationCode("");
     } catch (error) {
       const errorMessage =
@@ -124,16 +115,12 @@ function VerificationForm() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          readOnly={browserAccount}
           autoComplete="email"
           required
         />
       </Field>
 
-      {displayedCode && <OtpCallout code={displayedCode} />}
-      {browserAccount && !displayedCode && (
-        <p className="text-sm text-slate-600">Request a new code to display it here.</p>
-      )}
+      {displayedCode && email === searchParams.get("email") && <OtpCallout code={displayedCode} />}
 
       <Field label="6-digit verification code">
         <input
@@ -169,7 +156,7 @@ function VerificationForm() {
         onClick={resendVerificationCode}
         disabled={verifying || resending}
       >
-        {resending ? "Getting code…" : browserAccount ? "Generate a new code" : "Resend code"}
+        {resending ? "Sending…" : "Resend code by email"}
       </button>
 
       <p className="text-center text-sm">

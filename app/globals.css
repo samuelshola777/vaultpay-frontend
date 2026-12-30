@@ -43,6 +43,13 @@ a {
   color: inherit;
   text-decoration: none;
 }
+.wallet-fund-button {
+  color: white;
+}
+.wallet-fund-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
 
 @layer components {
   .card {

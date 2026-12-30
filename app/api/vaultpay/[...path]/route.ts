@@ -3,9 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 const ACCESS_COOKIE = "vp_access_token";
 const REFRESH_COOKIE = "vp_refresh_token";
-const BROWSER_OWNER_COOKIE = "vp_browser_owner";
-const BROWSER_OWNER_HEADER = "X-VaultPay-Browser-Owner";
-const BROWSER_ACCOUNT_PATH = "api/v1/users/public/browser/";
 const API_URL = (
   process.env.VAULTPAY_API_URL ||
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -36,7 +33,6 @@ async function backendFetch(
   request: NextRequest,
   accessToken?: string,
   body?: string,
-  browserOwner?: string,
 ) {
   const headers = new Headers();
   const contentType = request.headers.get("content-type");
@@ -44,7 +40,6 @@ async function backendFetch(
   if (contentType) headers.set("Content-Type", contentType);
   if (idempotency) headers.set("Idempotency-Key", idempotency);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  if (browserOwner) headers.set(BROWSER_OWNER_HEADER, browserOwner);
   return fetch(`${API_URL}/${path}${request.nextUrl.search}`, {
     method: request.method,
     headers,
@@ -55,14 +50,6 @@ async function backendFetch(
 async function forward(request: NextRequest, context: Context) {
   const { path } = await context.params;
   const backendPath = path.join("/");
-  const browserAccount = backendPath.startsWith(BROWSER_ACCOUNT_PATH);
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (browserAccount && fetchSite && fetchSite !== "same-origin") {
-    return NextResponse.json(
-      { success: false, message: "Open VaultPay to continue.", data: null },
-      { status: 403 },
-    );
-  }
   const store = await cookies();
   const body = ["GET", "HEAD"].includes(request.method)
     ? undefined
@@ -75,10 +62,7 @@ async function forward(request: NextRequest, context: Context) {
     expiresIn: number;
   } | null = null;
   try {
-    response = await backendFetch(
-      backendPath, request, accessToken, body,
-      browserAccount ? store.get(BROWSER_OWNER_COOKIE)?.value : undefined,
-    );
+    response = await backendFetch(backendPath, request, accessToken, body);
     if (
       response.status === 401 &&
       store.get(REFRESH_COOKIE)?.value &&
@@ -129,16 +113,8 @@ async function forward(request: NextRequest, context: Context) {
     response.status === 204
       ? new NextResponse(null, { status: response.status })
       : NextResponse.json(parsed, { status: response.status });
-  if (browserAccount) {
+  if (backendPath === "api/v1/users/public/register-with-code") {
     outgoing.headers.set("Cache-Control", "no-store");
-    const owner = response.headers.get(BROWSER_OWNER_HEADER);
-    if (response.ok && backendPath === BROWSER_ACCOUNT_PATH + "register" && owner) {
-      outgoing.cookies.set(BROWSER_OWNER_COOKIE, owner, cookieOptions(30 * 24 * 60 * 60));
-    }
-    if (response.ok && backendPath === BROWSER_ACCOUNT_PATH + "reset-password") {
-      outgoing.cookies.delete(ACCESS_COOKIE);
-      outgoing.cookies.delete(REFRESH_COOKIE);
-    }
   }
   if (
     (backendPath.endsWith("/login") ||
